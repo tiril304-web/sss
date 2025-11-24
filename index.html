@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ezan Vakitleri ve Günlük Hadis</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Özelleştirilmiş Camii Teması */
+        :root {
+            --primary-color: #0d47a1; /* Koyu Mavi */
+            --accent-color: #ffb300; /* Amber/Altın */
+            --bg-dark: #121212;
+            --text-light: #f9f9f9;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            transition: background-image 1s ease-in-out;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Arka plan değişimi için geçici stil */
+        .bg-transition {
+            transition: background-image 1s ease-in-out;
+        }
+
+        /* Tailwind sınıfları üzerinden özel geçişler */
+        .card {
+            background-color: rgba(30, 30, 30, 0.9); /* Yarı saydam koyu arka plan */
+            backdrop-filter: blur(5px);
+            border-left: 4px solid var(--accent-color);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body id="app-body" class="min-h-screen flex flex-col p-4 bg-transition">
+
+    <!-- Başlık ve Konum Bilgisi -->
+    <header class="text-center mb-6 pt-4">
+        <h1 class="text-3xl font-bold text-white shadow-lg">Ezan Vakti Mobil</h1>
+        
+        <!-- Güncel Konum ve Şehir Seçimi -->
+        <p id="current-location" class="text-sm mt-1 font-semibold text-gray-300">Konum Yükleniyor...</p>
+        <div class="mt-2 w-48 mx-auto">
+            <select id="city-selector" class="w-full p-2 rounded-lg bg-gray-700 text-white border border-gray-600 focus:ring-accent-color focus:border-accent-color">
+                <!-- Şehir seçenekleri JS ile doldurulacak -->
+            </select>
+        </div>
+    </header>
+
+    <!-- Ezan Vakitleri Kartı (Simülasyon) -->
+    <div class="card rounded-xl p-4 mb-6 shadow-xl w-full max-w-md mx-auto">
+        <h2 class="text-xl font-bold mb-3 text-accent-color">🔔 Sonraki Ezan Vakti</h2>
+        <div class="flex justify-between items-center mb-2">
+            <span class="text-lg font-semibold text-gray-200">Yükleniyor...</span>
+            <span id="prayer-time-remaining" class="text-2xl font-extrabold text-accent-color">--:--:--</span>
+        </div>
+        <p id="current-prayer-status" class="text-sm text-gray-400">Şu anki Vakit: Yükleniyor</p>
+
+        <!-- Tüm Vakitler Listesi (Basit Gösterim) -->
+        <div class="mt-4 border-t border-gray-700 pt-3">
+            <h3 class="text-md font-semibold mb-2">Günlük Vakitler</h3>
+            <ul id="prayer-times-list" class="grid grid-cols-3 gap-2 text-sm text-gray-300">
+                <!-- Vakitler JS ile doldurulacak -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Günlük Hadis Kartı -->
+    <div class="card rounded-xl p-5 mb-6 shadow-xl w-full max-w-md mx-auto">
+        <h2 class="text-xl font-bold mb-3 text-accent-color">✨ Güne Özel Hadis</h2>
+        <blockquote id="daily-hadith-text" class="italic text-gray-200 text-base leading-relaxed">
+            <!-- Hadis JS ile doldurulacak -->
+        </blockquote>
+        <p id="daily-hadith-source" class="text-right mt-3 text-sm font-medium text-gray-400">
+            <!-- Kaynak JS ile doldurulacak -->
+        </p>
+    </div>
+
+    <!-- Mübarek Günler Kartı -->
+    <div class="card rounded-xl p-5 mb-6 shadow-xl w-full max-w-md mx-auto">
+        <h2 class="text-xl font-bold mb-3 text-accent-color">🗓️ Yaklaşan Mübarek Günler</h2>
+        <ul id="holy-days-list" class="space-y-2 text-gray-300 text-sm">
+            <!-- Mübarek Günler JS ile doldurulacak -->
+        </ul>
+    </div>
+
+    <!-- JavaScript Uygulama Mantığı -->
+    <script>
+        const appBody = document.getElementById('app-body');
+        const dailyHadithText = document.getElementById('daily-hadith-text');
+        const dailyHadithSource = document.getElementById('daily-hadith-source');
+        const holyDaysList = document.getElementById('holy-days-list');
+        const prayerTimesList = document.getElementById('prayer-times-list');
+        const prayerTimeRemaining = document.getElementById('prayer-time-remaining');
+        const citySelector = document.getElementById('city-selector');
+        const currentLocationDisplay = document.getElementById('current-location');
+
+
+        // --- 1. Sabit Veriler (Hadis, Mübarek Günler ve Vakitler) ---
+
+        const hadiths = [
+            { text: "Mümin, müminin aynasıdır ve mümin müminin kardeşidir. Ona zarar vermez ve kendisinden de bir zarar gelmez.", source: "Hz. Muhammed (Ebû Dâvûd, Edeb, 49)" },
+            { text: "Ameller niyetlere göredir. Herkesin niyeti ne ise eline geçecek odur.", source: "Hz. Muhammed (Buhârî, Bed’ü’l-Vahy, 1)" },
+            { text: "İslam, güzel ahlaktır.", source: "Hz. Muhammed (Tirmizî, Birr, 55)" },
+            { text: "En hayırlınız, ahlâkı en güzel olanınızdır.", source: "Hz. Muhammed (Buhârî, Menâkıb, 23)" }
+        ];
+
+        const holyDays = [
+            { name: "Regaib Kandili", date: "11 Ocak 2024" },
+            { name: "Miraç Kandili", date: "06 Şubat 2024" },
+            { name: "Berat Kandili", date: "24 Şubat 2024" },
+            { name: "Ramazan Başlangıcı", date: "11 Mart 2024" },
+            { name: "Kadir Gecesi", date: "05 Nisan 2024" },
+            { name: "Ramazan Bayramı", date: "10 Nisan 2024" },
+        ];
+        
+        // Şehirlere Göre Örnek Ezan Vakitleri (Gerçek uygulamada API'ye bağlanılması gerekir!)
+        const allPrayerTimesMock = {
+            Istanbul: {
+                location: "İstanbul, Türkiye",
+                times: { Imsak: "06:05", Gunes: "07:35", Ogle: "13:05", Ikindi: "16:15", Aksam: "19:35", Yatsi: "21:05" }
+            },
+            Ankara: {
+                location: "Ankara, Türkiye",
+                times: { Imsak: "05:55", Gunes: "07:25", Ogle: "12:55", Ikindi: "16:05", Aksam: "19:25", Yatsi: "20:55" }
+            },
+            Izmir: {
+                location: "İzmir, Türkiye",
+                times: { Imsak: "06:15", Gunes: "07:45", Ogle: "13:15", Ikindi: "16:25", Aksam: "19:45", Yatsi: "21:15" }
+            },
+            Adana: {
+                location: "Adana, Türkiye",
+                times: { Imsak: "05:30", Gunes: "07:00", Ogle: "12:30", Ikindi: "15:45", Aksam: "19:00", Yatsi: "20:30" }
+            },
+        };
+
+        let currentCityKey;
+        let prayerTimes; // Güncel şehrin vakitlerini tutacak
+        
+        // Arka Plan Resimleri (Placeholder URL'ler, gerçek uygulamada yerel olarak eklenecek)
+        const backgroundImages = [
+            'url("https://placehold.co/1080x1920/1A5276/FFFFFF?text=CAMI+%26+HU%C5%9EU")', 
+            'url("https://placehold.co/1080x1920/2C3E50/FFFFFF?text=KABE+%26+HUZUR")',
+            'url("https://placehold.co/1080x1920/1F618D/FFFFFF?text=SEL%C3%87UKLU+M%C4%B0MAR%C4%B0S%C4%B0")',
+        ];
+
+        // --- 2. Fonksiyonlar ---
+        
+        /**
+         * Şehir seçimi dropdown menüsünü doldurur ve olay dinleyicisini ekler.
+         */
+        function populateCitySelector() {
+            citySelector.innerHTML = Object.keys(allPrayerTimesMock).map(key => 
+                // Option value olarak CityKey (Istanbul), metin olarak sadece şehir adı kullanılır (İstanbul)
+                `<option value="${key}">${allPrayerTimesMock[key].location.split(',')[0]}</option>`
+            ).join('');
+            
+            // Seçim değiştiğinde setCity fonksiyonunu çağır
+            citySelector.addEventListener('change', (event) => {
+                setCity(event.target.value);
+            });
+        }
+
+        /**
+         * Seçilen şehri ayarlar, localStorage'a kaydeder ve arayüzü günceller.
+         * @param {string} cityKey - allPrayerTimesMock içindeki şehir anahtarı (örn: 'Istanbul')
+         */
+        function setCity(cityKey) {
+            if (allPrayerTimesMock[cityKey]) {
+                currentCityKey = cityKey;
+                prayerTimes = allPrayerTimesMock[cityKey].times;
+                // Kullanıcının tercihini kaydet (MIT App Inventor'da TinyDB'ye eşdeğerdir)
+                localStorage.setItem('selectedCity', cityKey); 
+
+                // Arayüzü güncelle
+                citySelector.value = cityKey;
+                currentLocationDisplay.textContent = allPrayerTimesMock[cityKey].location;
+                displayPrayerTimes();
+                updateRemainingTime();
+            }
+        }
+
+        /**
+         * Kayıtlı şehri localStorage'dan yükler.
+         */
+        function loadCityFromStorage() {
+            // localStorage'dan kaydedilmiş şehri yükle, yoksa 'Istanbul' varsayılanını kullan.
+            const savedCity = localStorage.getItem('selectedCity') || 'Istanbul';
+            setCity(savedCity);
+        }
+
+        /**
+         * Günlük Hadisi hesaplar ve gösterir.
+         * Basitlik için Hadis, günün sayısına göre seçilir (her gün farklı olur).
+         */
+        function displayDailyHadith() {
+            const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+            const index = dayOfYear % hadiths.length;
+            const hadith = hadiths[index];
+            dailyHadithText.textContent = hadith.text;
+            dailyHadithSource.textContent = "- " + hadith.source;
+        }
+
+        /**
+         * Mübarek Günleri listeler.
+         */
+        function displayHolyDays() {
+            holyDaysList.innerHTML = holyDays.map(day => 
+                `<li class="flex justify-between border-b border-gray-700 pb-1">
+                    <span class="font-medium">${day.name}</span>
+                    <span class="text-accent-color">${day.date}</span>
+                </li>`
+            ).join('');
+        }
+
+        /**
+         * Güncel şehrin Ezan Vakitlerini listeler.
+         */
+        function displayPrayerTimes() {
+            // Artık global 'prayerTimes' değişkenini (seçilen şehrin vakitleri) kullanır.
+            prayerTimesList.innerHTML = Object.entries(prayerTimes).map(([name, time]) => 
+                `<li class="flex flex-col items-center">
+                    <span class="text-xs font-light">${name}</span>
+                    <span class="text-lg font-bold text-white">${time}</span>
+                </li>`
+            ).join('');
+        }
+
+        /**
+         * Arka planı dinamik olarak değiştirir.
+         */
+        function changeBackground() {
+            const index = Math.floor(Math.random() * backgroundImages.length);
+            const imageUrl = backgroundImages[index];
+            appBody.style.backgroundImage = imageUrl;
+            appBody.style.backgroundAttachment = 'fixed'; /* Mobil kaydırma sorununu engeller */
+        }
+        
+        /**
+         * Sonraki ezan vaktine kalan süreyi hesaplar ve gösterir (Mock).
+         */
+        function updateRemainingTime() {
+            // Gerçek uygulamada, bu fonksiyon sunucu saatini ve konum verilerini kullanmalıdır.
+            const now = new Date();
+            const nowTime = now.getHours() * 60 + now.getMinutes();
+            let nextPrayer = null;
+            let nextTimeMinutes = Infinity;
+
+            // Güncel şehrin vakitlerini kullanma
+            const prayerTimesMinutes = Object.entries(prayerTimes).map(([name, timeStr]) => {
+                const [hours, minutes] = timeStr.split(':').map(Number);
+                return { name, minutes: hours * 60 + minutes };
+            });
+
+            // Sonraki vakti bulma
+            for (const { name, minutes } of prayerTimesMinutes) {
+                if (minutes > nowTime && minutes < nextTimeMinutes) {
+                    nextTimeMinutes = minutes;
+                    nextPrayer = name;
+                }
+            }
+
+            // Eğer bugün vakit kalmadıysa, yarının ilk vaktine geçilir (İmsak)
+            if (!nextPrayer) {
+                nextPrayer = Object.keys(prayerTimes)[0]; // İmsak
+                // Kalan süreyi bugünün bitimine ve yarının İmsakına kadar hesapla
+                const diffUntilMidnight = (24 * 60) - nowTime;
+                const diffFromMidnightToImsak = prayerTimesMinutes[0].minutes;
+                nextTimeMinutes = nowTime + diffUntilMidnight + diffFromMidnightToImsak;
+            } else {
+                nextTimeMinutes = prayerTimesMinutes.find(t => t.name === nextPrayer).minutes;
+            }
+
+
+            // Kalan süreyi hesapla
+            const differenceInMinutes = nextTimeMinutes - nowTime;
+            const hours = Math.floor(differenceInMinutes / 60);
+            const minutes = differenceInMinutes % 60;
+            const seconds = 60 - now.getSeconds();
+
+            // Görüntüleme
+            prayerTimeRemaining.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            document.querySelector('#prayer-time-remaining').closest('.card').querySelector('h2').textContent = `🔔 Sonraki Ezan Vakti: ${nextPrayer}`;
+            document.getElementById('current-prayer-status').textContent = `Şu anki Vakit: ${nextPrayer}`;
+        }
+
+
+        // --- 3. Uygulamanın Başlatılması ---
+
+        function initializeApp() {
+            populateCitySelector(); // Şehir seçiciyi doldur
+            loadCityFromStorage(); // Kayıtlı şehri yükle ve ilk vakitleri göster
+
+            displayDailyHadith();
+            displayHolyDays();
+            changeBackground();
+
+            // Kalan süreyi her saniye güncelle
+            setInterval(updateRemainingTime, 1000);
+            
+            // Arka planı her 5 dakikada bir değiştir (5 * 60 * 1000 ms)
+            setInterval(changeBackground, 5 * 60 * 1000);
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
